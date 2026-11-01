@@ -180,7 +180,9 @@ dependencies
 
     localRuntime("curse.maven:ctce-1296666:7850420")
 
-    localRuntime("curse.maven:ars-nouveau-401955:8152094")
+    compileOnly localRuntime("curse.maven:ars-nouveau-401955:8152094")
+    localRuntime("curse.maven:refined-storage-243076:8211701")
+    localRuntime("curse.maven:refined-storage-mekanism-integration-1230504:9173187")
     localRuntime("curse.maven:curios-309927:6529130")
     localRuntime("curse.maven:geckolib-388172:7707149")
     localRuntime("curse.maven:occultism-361026:8037152")
