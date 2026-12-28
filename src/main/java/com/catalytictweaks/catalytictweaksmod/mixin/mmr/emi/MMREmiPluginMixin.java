@@ -4,10 +4,9 @@ import dev.emi.emi.api.EmiRegistry;
 import es.degrassi.mmreborn.common.integration.emi.MMREmiPlugin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
-
-import com.catalytictweaks.catalytictweaksmod.mmr.MMRRecipeHelper;
-
 import org.spongepowered.asm.mixin.Pseudo;
+
+import com.catalytictweaks.catalytictweaksmod.mmr.recipes_viewers.MMREmiHelper;
 
 @Pseudo
 @Mixin(value = MMREmiPlugin.class, remap = false)
@@ -16,6 +15,6 @@ public class MMREmiPluginMixin
     @Overwrite
     public void register(EmiRegistry registry)
     {
-        MMRRecipeHelper.registerEmi(registry);
+        MMREmiHelper.registerEmi(registry);
     }
 }
