@@ -41,8 +41,25 @@ public abstract class StructureMixin
     @Shadow
     public abstract Map<BlockPos, BlockIngredient> getBlocks(Direction direction);
 
-    @Inject(method = "setBlock", at = @At("HEAD"), cancellable = true, require = 0)
-    private static void setBlock(Level world, BlockPos pos, PartialBlockState state, CallbackInfo ci)
+    @Inject(
+        method = "setBlock(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Les/degrassi/mmreborn/api/PartialBlockState;)V",
+        at = @At("HEAD"),
+        cancellable = true,
+        require = 0
+    )
+    private static void setBlockV26(Level world, BlockPos pos, PartialBlockState state, CallbackInfo ci)
+    {
+        ci.cancel();
+        setBlockImpl(world, pos, state);
+    }
+
+    @Inject(
+        method = "setBlock(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Les/degrassi/mmreborn/api/PartialBlockState;Lnet/minecraft/server/level/ServerPlayer;)V",
+        at = @At("HEAD"),
+        cancellable = true,
+        require = 0
+    )
+    private static void setBlockV27(Level world, BlockPos pos, PartialBlockState state, ServerPlayer player, CallbackInfo ci)
     {
         ci.cancel();
         setBlockImpl(world, pos, state);
