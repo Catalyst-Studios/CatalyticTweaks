@@ -22,6 +22,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -38,8 +41,15 @@ public abstract class StructureMixin
     @Shadow
     public abstract Map<BlockPos, BlockIngredient> getBlocks(Direction direction);
 
-    @Overwrite
-    private static void setBlock(Level world, BlockPos pos, PartialBlockState state)
+    @Inject(method = "setBlock", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void setBlock(Level world, BlockPos pos, PartialBlockState state, CallbackInfo ci)
+    {
+        ci.cancel();
+        setBlockImpl(world, pos, state);
+    }
+
+    @Unique
+    private static void setBlockImpl(Level world, BlockPos pos, PartialBlockState state)
     {
         if(state == null || state.getBlockState() == null)
             return;
@@ -155,7 +165,7 @@ public abstract class StructureMixin
             if(chosenState == null)
                 continue;
 
-            setBlock(level, worldPos, chosenState);
+            setBlockImpl(level, worldPos, chosenState);
         }
     }
 
