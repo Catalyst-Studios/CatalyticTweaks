@@ -35,6 +35,8 @@ public abstract class EnergyHatchMixin extends BlockEntitySynchronized
     private int lastComparatorSignal = -1;
     @Unique
     private long lastSaveTick = 0;
+    @Unique
+    private long lastNotifyTick = -1;
 
     public EnergyHatchMixin(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -43,17 +45,23 @@ public abstract class EnergyHatchMixin extends BlockEntitySynchronized
     @Overwrite
     public int receiveEnergy(int maxReceive, boolean simulate)
     {
-        if(!canReceive()) return 0;
-        int insertable = this.energy + maxReceive > this.size.maxEnergy ? convertDownEnergy(this.size.maxEnergy - this.energy) : maxReceive;
-        insertable = Math.min(insertable, convertDownEnergy(size.transferLimit));
-        
-        if(!simulate)
+        if (!canReceive() || maxReceive <= 0) return 0;
+
+        long space = this.size.maxEnergy - this.energy;
+        if (space <= 0) return 0;
+
+        int insertable = maxReceive > space ? convertDownEnergy(space) : maxReceive;
+        insertable = Math.min(insertable, convertDownEnergy(this.size.transferLimit));
+        if (insertable <= 0) return 0;
+
+        if (!simulate)
         {
+            boolean wasEmpty = this.energy == 0;
             this.energy = MiscUtils.clamp(this.energy + insertable, 0, this.size.maxEnergy);
-            
-            this.onContentsChange(); 
+
+            notifyIfNeeded(wasEmpty);
             syncEnergyIfNeeded();
-            markDirty(); 
+            markDirty();
         }
         return insertable;
     }
@@ -61,35 +69,50 @@ public abstract class EnergyHatchMixin extends BlockEntitySynchronized
     @Overwrite
     public int extractEnergy(int maxExtract, boolean simulate)
     {
-        if(!canExtract()) return 0;
-        int extractable = this.energy - maxExtract < 0 ? convertDownEnergy(this.energy) : maxExtract;
-        extractable = Math.min(extractable, convertDownEnergy(size.transferLimit));
-        
+        if (!canExtract() || maxExtract <= 0 || this.energy <= 0) return 0;
+
+        int extractable = this.energy < maxExtract ? convertDownEnergy(this.energy) : maxExtract;
+        extractable = Math.min(extractable, convertDownEnergy(this.size.transferLimit));
+        if (extractable <= 0) return 0;
+
         if (!simulate)
         {
             this.energy = MiscUtils.clamp(this.energy - extractable, 0, this.size.maxEnergy);
-            
-            this.onContentsChange();
+
+            notifyIfNeeded(this.energy == 0);
             syncEnergyIfNeeded();
             markDirty();
         }
         return extractable;
     }
 
+    @Unique
+    private void notifyIfNeeded(boolean force)
+    {
+        if (this.level == null) return;
+        long currentTick = this.level.getGameTime();
+
+        if (force || currentTick - this.lastNotifyTick >= 10)
+        {
+            this.lastNotifyTick = currentTick;
+            this.onContentsChange();
+        }
+    }
+
     @SuppressWarnings("null")
-	@Unique
+    @Unique
     private void syncEnergyIfNeeded()
     {
         if (this.level instanceof ServerLevel serverLevel)
         {
             long currentTick = serverLevel.getGameTime();
 
-            if(currentTick - lastSyncTick >= 20 || this.energy == 0)
+            if (currentTick - lastSyncTick >= 20 || this.energy == 0)
             {
                 lastSyncTick = currentTick;
                 PacketDistributor.sendToPlayersTrackingChunk(
-                    serverLevel, 
-                    new ChunkPos(this.getBlockPos()), 
+                    serverLevel,
+                    new ChunkPos(this.getBlockPos()),
                     new SUpdateEnergyComponentPacket(this.energy, this.getBlockPos())
                 );
             }
@@ -99,11 +122,11 @@ public abstract class EnergyHatchMixin extends BlockEntitySynchronized
     @Unique
     private void markDirty()
     {
-        if(this.level == null) return;
+        if (this.level == null) return;
         long currentTick = this.level.getGameTime();
 
         int newSignal = 0;
-        if(this.size.maxEnergy > 0)
+        if (this.size.maxEnergy > 0)
         {
             newSignal = (int) ((this.energy / (double) this.size.maxEnergy) * 15.0);
         }
@@ -111,12 +134,12 @@ public abstract class EnergyHatchMixin extends BlockEntitySynchronized
         boolean signalChanged = newSignal != lastComparatorSignal;
         boolean timeToSave = (currentTick - lastSaveTick) > 200;
 
-        if(signalChanged || timeToSave)
+        if (signalChanged || timeToSave)
         {
             this.setChanged();
-            
+
             this.lastComparatorSignal = newSignal;
-            if(timeToSave)
+            if (timeToSave)
             {
                 this.lastSaveTick = currentTick;
             }

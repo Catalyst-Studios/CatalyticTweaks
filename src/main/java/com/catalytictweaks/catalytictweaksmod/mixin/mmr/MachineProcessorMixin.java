@@ -37,10 +37,13 @@ public abstract class MachineProcessorMixin
 
     @Unique
     private final List<MachineProcessorCore> activeCores = new ArrayList<>();
+    @Unique
+    private boolean inventoryChangedThisTick = false;
 
     @Overwrite
     public void tick()
     {
+        this.inventoryChangedThisTick = false;
         if(!this.initialized) this.init();
 
         if(this.activeCores.isEmpty()) return;
@@ -140,12 +143,16 @@ public abstract class MachineProcessorMixin
     @Overwrite
     public void setMachineInventoryChanged()
     {
-        if(!this.tile.getStatus().isCrafting())
+        if(this.inventoryChangedThisTick) return;
+        this.inventoryChangedThisTick = true;
+
+        MachineStatus status = this.tile.getStatus();
+        if(!status.isCrafting() && status != MachineStatus.IDLE)
         {
             this.tile.setStatus(MachineStatus.IDLE);
         }
 
-        for(MachineProcessorCore core : this.cores)
+        for(MachineProcessorCore core : this.activeCores)
         {
             core.setComponentChanged();
         }
